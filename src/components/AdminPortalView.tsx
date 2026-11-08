@@ -456,42 +456,62 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="bg-[#0c1324] border border-purple-900/40 rounded-2xl p-4 sm:p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-purple-400" />
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-              Administrator Command Page
-            </h1>
-            <span className="text-xs bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded font-mono flex items-center gap-1">
-              <Database className="w-3 h-3 text-emerald-400" /> Live DB Connected
-            </span>
+      {/* Admin command header */}
+      <section className="glass-panel relative overflow-hidden rounded-xl p-5 shadow-2xl sm:p-6">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-outline">
+              <span className="text-primary">Admin Console</span>
+              <span>/</span>
+              <span>Operations &amp; Uploads Hub</span>
+              <span className="rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-primary">
+                KTU 2024 Autonomous
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-headline-lg-mobile font-bold tracking-tight text-on-surface sm:text-headline-lg">
+                BMCE NOVA · Admin Operations
+              </h1>
+              <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-outline">
+                v4.9 Enterprise
+              </span>
+            </div>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-on-surface-variant">
+              Centralized lifecycle control for student-faculty onboarding, credential verification,
+              and academic repository assets.
+            </p>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Institutional student verification, automated email dispatch, and database management for BMCE College.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            onClick={() => exportToCSV(false)}
-            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 flex items-center gap-1.5 transition cursor-pointer"
-            title="Download full student directory in CSV/Excel format"
-          >
-            <Download className="w-4 h-4 text-cyan-400" />
-            <span>Export All CSV</span>
-          </button>
-
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md shadow-purple-500/20 flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>Enroll Student</span>
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-primary-container px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-on-primary-container shadow-md shadow-cyan-500/20 transition hover:bg-primary"
+            >
+              <span className="material-symbols-outlined text-[16px]">person_add</span>
+              <span>Register Student</span>
+            </button>
+            <button
+              onClick={() => exportToCSV(false)}
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-on-surface-variant transition hover:bg-white/[0.08] hover:text-on-surface"
+              title="Download full student directory in CSV/Excel format"
+            >
+              <span className="material-symbols-outlined text-[16px]">download</span>
+              <span>Export CSV</span>
+            </button>
+            <button
+              onClick={() => {
+                fetchActionLogs();
+                setActiveTab('AUDIT_LOGS');
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-on-surface-variant transition hover:bg-white/[0.08] hover:text-on-surface"
+            >
+              <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+              <span>Audit Dump</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {actionFeedback && (
         <div className="p-3 bg-purple-950/70 border border-purple-500/50 rounded-xl text-xs text-purple-200 flex items-center gap-2 animate-in fade-in duration-200">
@@ -500,119 +520,114 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         </div>
       )}
 
-      {/* Admin Real-Time Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-[#0c1324] border border-slate-800 p-4 rounded-xl">
-          <span className="text-[10px] text-slate-400 uppercase font-semibold block">Total Enrolled</span>
-          <span className="text-2xl font-black text-white">{students.filter(s => s.role === 'STUDENT').length}</span>
-          <span className="text-[10px] text-slate-500 block mt-0.5">Students in Database</span>
-        </div>
-        <div className="bg-[#0c1324] border border-amber-900/40 p-4 rounded-xl">
-          <span className="text-[10px] text-amber-400 uppercase font-semibold block">Pending Approvals</span>
-          <span className="text-2xl font-black text-amber-300">{pendingStudents.length}</span>
-          <span className="text-[10px] text-amber-500/80 block mt-0.5">Awaiting Activation</span>
-        </div>
-        <div className="bg-[#0c1324] border border-emerald-900/40 p-4 rounded-xl">
-          <span className="text-[10px] text-emerald-400 uppercase font-semibold block">Active Students</span>
-          <span className="text-2xl font-black text-emerald-300">{activeStudents.length}</span>
-          <span className="text-[10px] text-emerald-500/80 block mt-0.5">Authorized Login</span>
-        </div>
-        <div className="bg-[#0c1324] border border-cyan-900/40 p-4 rounded-xl">
-          <span className="text-[10px] text-cyan-400 uppercase font-semibold block">Emails Dispatched</span>
-          <span className="text-2xl font-black text-cyan-300">{emailLogs.length}</span>
-          <span className="text-[10px] text-cyan-500/80 block mt-0.5">Audit Trail Active</span>
-        </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-800 bg-[#0c1324] rounded-t-xl px-2 pt-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('APPROVALS')}
-          className={`py-3 px-4 text-xs font-bold uppercase tracking-wider transition border-b-2 flex items-center gap-2 shrink-0 ${
-            activeTab === 'APPROVALS'
-              ? 'border-purple-400 text-purple-300 bg-purple-950/20'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <span>Pending Student Approvals</span>
-          {pendingStudents.length > 0 && (
-            <span className="bg-amber-500 text-slate-950 px-1.5 py-0.2 rounded-full font-bold text-[10px]">
-              {pendingStudents.length}
+      {/* Admin real-time metrics */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="glass-card glass-card-hover rounded-xl p-5">
+          <div className="mb-3 flex items-start justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-outline">
+              Total Registered
             </span>
-          )}
-        </button>
+            <span className="material-symbols-outlined text-[18px] text-primary">group</span>
+          </div>
+          <div className="font-mono text-3xl font-bold text-on-surface">
+            {students.filter(s => s.role === 'STUDENT').length}
+          </div>
+          <div className="mt-1 font-mono text-[11px] text-tertiary">Students in database</div>
+        </div>
 
-        <button
-          onClick={() => setActiveTab('STUDENTS')}
-          className={`py-3 px-4 text-xs font-bold uppercase tracking-wider transition border-b-2 flex items-center gap-2 shrink-0 ${
-            activeTab === 'STUDENTS'
-              ? 'border-purple-400 text-purple-300 bg-purple-950/20'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <span>Advanced Student Directory</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('REQUESTS')}
-          className={`py-3 px-4 text-xs font-bold uppercase tracking-wider transition border-b-2 flex items-center gap-2 shrink-0 ${
-            activeTab === 'REQUESTS'
-              ? 'border-purple-400 text-purple-300 bg-purple-950/20'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <span>Profile Change Requests</span>
-          {pendingRequests.length > 0 && (
-            <span className="bg-cyan-500 text-slate-950 px-1.5 py-0.2 rounded-full font-bold text-[10px]">
-              {pendingRequests.length}
+        <div className="glass-card glass-card-hover rounded-xl p-5">
+          <div className="mb-3 flex items-start justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-outline">
+              Active Students
             </span>
-          )}
-        </button>
+            <span className="material-symbols-outlined text-[18px] text-tertiary">verified_user</span>
+          </div>
+          <div className="font-mono text-3xl font-bold text-on-surface">{activeStudents.length}</div>
+          <div className="mt-1 font-mono text-[11px] text-tertiary">Authorized login</div>
+        </div>
 
-        <button
-          onClick={() => {
-            setActiveTab('EMAIL_LOGS');
-            fetchEmailLogs();
-          }}
-          className={`py-3 px-4 text-xs font-bold uppercase tracking-wider transition border-b-2 flex items-center gap-2 shrink-0 ${
-            activeTab === 'EMAIL_LOGS'
-              ? 'border-purple-400 text-purple-300 bg-purple-950/20'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Mail className="w-3.5 h-3.5" />
-          <span>Email Delivery Logs</span>
-          <span className="bg-cyan-900/60 text-cyan-300 px-1.5 py-0.2 rounded text-[10px]">
-            {emailLogs.length}
-          </span>
-        </button>
+        <div className="glass-card glass-card-hover rounded-xl p-5">
+          <div className="mb-3 flex items-start justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-outline">
+              Pending Approvals
+            </span>
+            <span className="material-symbols-outlined text-[18px] text-amber-300">pending_actions</span>
+          </div>
+          <div className="font-mono text-3xl font-bold text-amber-300">{pendingStudents.length}</div>
+          <div className="mt-1 font-mono text-[11px] text-amber-300/80">Immediate action req.</div>
+        </div>
 
-        <button
-          onClick={() => {
-            setActiveTab('AUDIT_LOGS');
-            fetchActionLogs();
-          }}
-          className={`py-3 px-4 text-xs font-bold uppercase tracking-wider transition border-b-2 flex items-center gap-2 shrink-0 ${
-            activeTab === 'AUDIT_LOGS'
-              ? 'border-purple-400 text-purple-300 bg-purple-950/20'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <History className="w-3.5 h-3.5" />
-          <span>Action Audit Logs</span>
-          <span className="bg-purple-900/60 text-purple-300 px-1.5 py-0.2 rounded text-[10px]">
-            {actionLogs.length}
-          </span>
-        </button>
+        <div className="glass-card glass-card-hover rounded-xl p-5">
+          <div className="mb-3 flex items-start justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-outline">
+              Emails Dispatched
+            </span>
+            <span className="material-symbols-outlined text-[18px] text-secondary">mail</span>
+          </div>
+          <div className="font-mono text-3xl font-bold text-on-surface">{emailLogs.length}</div>
+          <div className="mt-1 font-mono text-[11px] text-on-surface-variant">Audit trail active</div>
+        </div>
+      </section>
+
+      {/* Navigation tabs */}
+      <div className="glass-panel rounded-xl p-1.5">
+        <div className="flex gap-1 overflow-x-auto">
+          {(
+            [
+              { id: 'APPROVALS', label: 'Approvals', icon: 'verified_user', count: pendingStudents.length },
+              {
+                id: 'STUDENTS',
+                label: 'Students Directory',
+                icon: 'group',
+                count: students.filter(s => s.role === 'STUDENT').length,
+              },
+              {
+                id: 'REQUESTS',
+                label: 'Profile Requests',
+                icon: 'edit_document',
+                count: pendingRequests.length,
+              },
+              { id: 'EMAIL_LOGS', label: 'Email Logs', icon: 'mail', count: emailLogs.length },
+              { id: 'AUDIT_LOGS', label: 'Audit Logs', icon: 'receipt_long', count: actionLogs.length },
+            ] as const
+          ).map(tab => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  if (tab.id === 'EMAIL_LOGS') fetchEmailLogs();
+                  if (tab.id === 'AUDIT_LOGS') fetchActionLogs();
+                }}
+                className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                  isActive
+                    ? 'bg-primary-container text-on-primary-container shadow-sm'
+                    : 'text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                    isActive ? 'bg-surface/25 text-on-primary-container' : 'bg-white/[0.06] text-outline'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* TAB 1: PENDING REGISTRATION APPROVAL QUEUE */}
       {activeTab === 'APPROVALS' && (
-        <div className="bg-[#0c1324] border border-t-0 border-purple-950/50 rounded-b-2xl p-4 sm:p-6 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div className="glass-panel rounded-xl p-4 sm:p-6 shadow-2xl space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
             <div>
-              <h2 className="text-sm font-bold text-white">Student Registration Approval Queue</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-sm font-bold text-on-surface">Student Registration Approval Queue</h2>
+              <p className="text-xs text-on-surface-variant">
                 All newly registered accounts default to PENDING status until administrator approves them. Approving triggers an automated activation email to the student.
               </p>
             </div>
@@ -622,13 +637,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           </div>
 
           {pendingStudents.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-xs space-y-2">
+            <div className="text-center py-12 text-on-surface-variant text-xs space-y-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-              <p className="font-semibold text-slate-200 text-sm">No Pending Student Approvals</p>
-              <p className="text-slate-500">All registered student applications have been processed and notified.</p>
+              <p className="font-semibold text-on-surface text-sm">No Pending Student Approvals</p>
+              <p className="text-outline">All registered student applications have been processed and notified.</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/80">
+            <div className="divide-y divide-white/[0.05]">
               {pendingStudents.map(student => (
                 <div
                   key={student.id}
@@ -636,21 +651,21 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-white text-sm">{student.name}</span>
-                      <span className="font-mono text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800">
+                      <span className="font-bold text-on-surface text-sm">{student.name}</span>
+                      <span className="font-mono text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/25">
                         {student.studentId}
                       </span>
                       <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] px-2 py-0.5 rounded font-bold uppercase">
                         PENDING APPROVAL
                       </span>
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-on-surface-variant">
                       <span>{student.department} • Semester {student.semester || 5}</span>
                       <span className="mx-2">•</span>
-                      <span className="text-slate-300 font-mono">{student.email}</span>
+                      <span className="text-on-surface-variant font-mono">{student.email}</span>
                       {student.phone && <span className="ml-2">• {student.phone}</span>}
                     </div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-[10px] text-outline">
                       Applied: {student.enrolledDate} • Address: {student.address || 'Sasthamcotta Campus'}
                     </div>
                   </div>
@@ -659,7 +674,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => setInspectStudent(student)}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg flex items-center gap-1 transition text-xs"
+                      className="px-3 py-1.5 bg-surface-container-high hover:bg-white/[0.08] text-on-surface-variant rounded-lg flex items-center gap-1 transition text-xs"
                       title="View full student record"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -669,7 +684,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                     <button
                       disabled={isProcessingAction}
                       onClick={() => handleApproveRegistration(student)}
-                      className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-lg flex items-center gap-1.5 transition text-xs shadow-sm disabled:opacity-50"
+                      className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-surface font-bold rounded-lg flex items-center gap-1.5 transition text-xs shadow-sm disabled:opacity-50"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Approve & Send Activation Email</span>
@@ -693,11 +708,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* TAB 2: ADVANCED STUDENT DIRECTORY (SEARCH, MULTI-FILTER, SORT, CSV EXPORT) */}
       {activeTab === 'STUDENTS' && (
-        <div className="bg-[#0c1324] border border-t-0 border-purple-950/50 rounded-b-2xl p-4 sm:p-6 shadow-xl space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+        <div className="glass-panel rounded-xl p-4 sm:p-6 shadow-2xl space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
             <div>
-              <h2 className="text-sm font-bold text-white">Institutional Student Management Directory</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-sm font-bold text-on-surface">Institutional Student Management Directory</h2>
+              <p className="text-xs text-on-surface-variant">
                 Filter by department, status, semester, sort fields, and export current view to CSV/Excel.
               </p>
             </div>
@@ -705,10 +720,10 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => exportToCSV(true)}
-                className="px-3 py-1.5 bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-700/50 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+                className="px-3 py-1.5 bg-primary/10 hover:bg-primary/15 text-primary border border-primary/25 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
                 title="Download only the currently filtered students to CSV"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-cyan-400" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-primary" />
                 <span>Export Filtered ({filteredStudents.length})</span>
               </button>
             </div>
@@ -718,13 +733,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
             {/* Search Input */}
             <div className="relative lg:col-span-2">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search by name, Roll ID, email, dept..."
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-xs"
+                className="w-full bg-surface-dim border border-white/10 rounded-xl pl-8 pr-3 py-2 text-on-surface placeholder-outline/60 focus:outline-none focus:border-cyan-400 text-xs"
               />
             </div>
 
@@ -733,7 +748,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
               <select
                 value={deptFilter}
                 onChange={e => setDeptFilter(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 text-xs"
+                className="w-full bg-surface-dim border border-white/10 rounded-xl px-3 py-2 text-on-surface focus:outline-none focus:border-cyan-400 text-xs"
               >
                 <option value="ALL">All Departments</option>
                 <option value="Computer Science and Engineering">Computer Science (CSE)</option>
@@ -748,7 +763,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
               <select
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 text-xs"
+                className="w-full bg-surface-dim border border-white/10 rounded-xl px-3 py-2 text-on-surface focus:outline-none focus:border-cyan-400 text-xs"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="ACTIVE">ACTIVE (Approved)</option>
@@ -764,7 +779,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
               <select
                 value={semesterFilter}
                 onChange={e => setSemesterFilter(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 text-xs"
+                className="w-full bg-surface-dim border border-white/10 rounded-xl px-3 py-2 text-on-surface focus:outline-none focus:border-cyan-400 text-xs"
               >
                 <option value="ALL">All Semesters</option>
                 <option value="1">Semester 1</option>
@@ -780,12 +795,12 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           </div>
 
           {/* Directory Table */}
-          <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
             <table className="w-full text-left border-collapse text-xs min-w-[700px]">
               <thead>
-                <tr className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase font-mono text-[10px]">
+                <tr className="bg-surface-container-lowest/80 border-b border-white/[0.06] text-on-surface-variant uppercase font-mono text-[10px]">
                   <th
-                    className="py-3 px-3 cursor-pointer hover:text-white"
+                    className="py-3 px-3 cursor-pointer hover:text-on-surface"
                     onClick={() => {
                       if (sortField === 'name') setSortDirection(d => (d === 'asc' ? 'desc' : 'asc'));
                       else { setSortField('name'); setSortDirection('asc'); }
@@ -797,7 +812,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                     </div>
                   </th>
                   <th
-                    className="py-3 px-3 cursor-pointer hover:text-white"
+                    className="py-3 px-3 cursor-pointer hover:text-on-surface"
                     onClick={() => {
                       if (sortField === 'studentId') setSortDirection(d => (d === 'asc' ? 'desc' : 'asc'));
                       else { setSortField('studentId'); setSortDirection('asc'); }
@@ -810,7 +825,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   </th>
                   <th className="py-3 px-3">Department</th>
                   <th
-                    className="py-3 px-3 cursor-pointer hover:text-white"
+                    className="py-3 px-3 cursor-pointer hover:text-on-surface"
                     onClick={() => {
                       if (sortField === 'semester') setSortDirection(d => (d === 'asc' ? 'desc' : 'asc'));
                       else { setSortField('semester'); setSortDirection('asc'); }
@@ -826,17 +841,17 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 bg-slate-900/20">
+              <tbody className="divide-y divide-white/[0.06]/60 bg-surface-dim/20">
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-8 text-slate-500">
+                    <td colSpan={7} className="text-center py-8 text-outline">
                       No student records match the selected filters.
                     </td>
                   </tr>
                 ) : (
                   filteredStudents.map(s => (
-                    <tr key={s.id} className="hover:bg-slate-900/60 transition">
-                      <td className="py-3 px-3 font-semibold text-white">
+                    <tr key={s.id} className="hover:bg-surface-dim/60 transition">
+                      <td className="py-3 px-3 font-semibold text-on-surface">
                         <div className="flex items-center gap-2">
                           <span>{s.name}</span>
                           {s.role !== 'STUDENT' && (
@@ -846,16 +861,16 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-3 font-mono text-cyan-400 font-semibold">
+                      <td className="py-3 px-3 font-mono text-primary font-semibold">
                         {s.studentId || s.facultyId || 'ADM-01'}
                       </td>
-                      <td className="py-3 px-3 text-slate-300 truncate max-w-[180px]">
+                      <td className="py-3 px-3 text-on-surface-variant truncate max-w-[180px]">
                         {s.department}
                       </td>
-                      <td className="py-3 px-3 text-slate-300 font-mono">
+                      <td className="py-3 px-3 text-on-surface-variant font-mono">
                         S{s.semester || 5}
                       </td>
-                      <td className="py-3 px-3 text-slate-400 font-mono text-[11px]">
+                      <td className="py-3 px-3 text-on-surface-variant font-mono text-[11px]">
                         {s.email}
                       </td>
                       <td className="py-3 px-3">
@@ -866,13 +881,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                               : s.status === 'PENDING'
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                               : s.status === 'FROZEN'
-                              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono'
+                              ? 'bg-primary/15 text-primary border border-primary/30 font-mono'
                               : s.status === 'REJECTED'
                               ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                              : 'bg-slate-800 text-slate-400'
+                              : 'bg-surface-container-high text-on-surface-variant'
                           }`}
                         >
-                          {s.status === 'FROZEN' && <Snowflake className="w-3 h-3 text-cyan-400" />}
+                          {s.status === 'FROZEN' && <Snowflake className="w-3 h-3 text-primary" />}
                           <span>{s.status}</span>
                         </span>
                       </td>
@@ -880,7 +895,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => setInspectStudent(s)}
-                            className="p-1.5 text-slate-400 hover:text-cyan-300 rounded hover:bg-slate-800 transition"
+                            className="p-1.5 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container-high transition"
                             title="View student profile details"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -903,7 +918,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                                 setFreezeReason('Suspicious login activity / unverified KTU registration details');
                                 setFreezingStudent(s);
                               }}
-                              className="p-1.5 text-cyan-400 hover:text-cyan-200 hover:bg-cyan-950/60 rounded transition cursor-pointer"
+                              className="p-1.5 text-primary hover:text-primary hover:bg-primary/10 rounded transition cursor-pointer"
                               title="Freeze Account (Restricts login & terminates active sessions)"
                               aria-label={`Freeze ${s.name}`}
                             >
@@ -933,8 +948,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                               }}
                               className={`p-1.5 rounded transition cursor-pointer ${
                                 deletingId === s.id
-                                  ? 'text-slate-600 bg-slate-900 cursor-wait'
-                                  : 'text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 active:scale-95'
+                                  ? 'text-outline-variant bg-surface-dim cursor-wait'
+                                  : 'text-outline hover:text-rose-400 hover:bg-rose-950/40 active:scale-95'
                               }`}
                               title={`Delete ${s.name} from database`}
                               aria-label={`Delete ${s.name}`}
@@ -959,25 +974,25 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* TAB 3: PROFILE EDIT REQUESTS */}
       {activeTab === 'REQUESTS' && (
-        <div className="bg-[#0c1324] border border-t-0 border-purple-950/50 rounded-b-2xl p-4 sm:p-6 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div className="glass-panel rounded-xl p-4 sm:p-6 shadow-2xl space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
             <div>
-              <h2 className="text-sm font-bold text-white">Student Profile Edit Verification</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-sm font-bold text-on-surface">Student Profile Edit Verification</h2>
+              <p className="text-xs text-on-surface-variant">
                 Guarantees institutional data integrity: contact and address changes are committed only upon admin approval.
               </p>
             </div>
-            <span className="text-xs font-mono text-cyan-400 font-bold">
+            <span className="text-xs font-mono text-primary font-bold">
               {pendingRequests.length} Pending Actions
             </span>
           </div>
 
           {requests.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-xs">
+            <div className="text-center py-12 text-on-surface-variant text-xs">
               No profile modification requests in queue.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/80">
+            <div className="divide-y divide-white/[0.05]">
               {requests.map(req => (
                 <div
                   key={req.id}
@@ -985,8 +1000,8 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-white text-sm">{req.studentName}</span>
-                      <span className="font-mono text-cyan-400 bg-cyan-950 px-1.5 py-0.5 rounded border border-cyan-800">
+                      <span className="font-bold text-on-surface text-sm">{req.studentName}</span>
+                      <span className="font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/25">
                         {req.studentId}
                       </span>
                       <span
@@ -1000,27 +1015,27 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                       >
                         {req.status}
                       </span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-outline">
                         Submitted: {new Date(req.requestedAt).toLocaleString()}
                       </span>
                     </div>
 
-                    <div className="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 text-slate-300 space-y-1">
-                      <div className="font-semibold text-slate-400 text-[10px] uppercase">
+                    <div className="bg-surface-dim/60 p-2.5 rounded-lg border border-white/[0.06] text-on-surface-variant space-y-1">
+                      <div className="font-semibold text-on-surface-variant text-[10px] uppercase">
                         Requested Modifications:
                       </div>
                       {req.changes?.phone && (
                         <div>
-                          New Phone: <span className="font-mono text-cyan-300 font-bold">{req.changes.phone}</span>
+                          New Phone: <span className="font-mono text-primary font-bold">{req.changes.phone}</span>
                         </div>
                       )}
                       {req.changes?.address && (
                         <div>
-                          New Address: <span className="text-slate-100">{req.changes.address}</span>
+                          New Address: <span className="text-on-surface">{req.changes.address}</span>
                         </div>
                       )}
                       {req.reason && (
-                        <div className="text-slate-400 italic text-[11px]">
+                        <div className="text-on-surface-variant italic text-[11px]">
                           Note from Student: "{req.reason}"
                         </div>
                       )}
@@ -1031,7 +1046,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         onClick={() => handleApproveRequest(req)}
-                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-lg flex items-center gap-1.5 transition text-xs shadow-sm"
+                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-surface font-bold rounded-lg flex items-center gap-1.5 transition text-xs shadow-sm"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>Approve & Commit</span>
@@ -1054,17 +1069,17 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* TAB 4: EMAIL DELIVERY LOGS & LIVE TEMPLATE PREVIEW */}
       {activeTab === 'EMAIL_LOGS' && (
-        <div className="bg-[#0c1324] border border-t-0 border-purple-950/50 rounded-b-2xl p-4 sm:p-6 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div className="glass-panel rounded-xl p-4 sm:p-6 shadow-2xl space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
             <div>
-              <h2 className="text-sm font-bold text-white">Institutional Email Delivery Logs</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-sm font-bold text-on-surface">Institutional Email Delivery Logs</h2>
+              <p className="text-xs text-on-surface-variant">
                 Live audit trail of all automated student emails: registration confirmation, account approval, and rejection notices. Click any email to preview HTML render.
               </p>
             </div>
             <button
               onClick={fetchEmailLogs}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+              className="px-3 py-1.5 bg-surface-container-high hover:bg-white/[0.08] text-on-surface-variant rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingLogs ? 'animate-spin' : ''}`} />
               <span>Refresh Logs</span>
@@ -1072,12 +1087,12 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           </div>
 
           {emailLogs.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-xs">
-              <Mail className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+            <div className="text-center py-12 text-on-surface-variant text-xs">
+              <Mail className="w-8 h-8 text-outline-variant mx-auto mb-2" />
               No emails dispatched yet. As students register or get approved, delivery logs appear here in real-time.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/80">
+            <div className="divide-y divide-white/[0.05]">
               {emailLogs.map(log => (
                 <div
                   key={log.id}
@@ -1085,7 +1100,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-white">{log.subject}</span>
+                      <span className="font-bold text-on-surface">{log.subject}</span>
                       <span
                         className={`text-[9px] px-2 py-0.2 rounded font-bold uppercase ${
                           log.type === 'REGISTRATION_CONFIRMATION'
@@ -1102,10 +1117,10 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                       </span>
                     </div>
 
-                    <div className="text-slate-400 flex items-center gap-3 text-[11px]">
-                      <span>To: <strong className="text-slate-200">{log.recipientName}</strong> &lt;{log.recipientEmail}&gt;</span>
+                    <div className="text-on-surface-variant flex items-center gap-3 text-[11px]">
+                      <span>To: <strong className="text-on-surface">{log.recipientName}</strong> &lt;{log.recipientEmail}&gt;</span>
                       <span>•</span>
-                      <span className="flex items-center gap-1 text-slate-500">
+                      <span className="flex items-center gap-1 text-outline">
                         <Clock className="w-3 h-3" />
                         {new Date(log.sentAt).toLocaleString()}
                       </span>
@@ -1115,7 +1130,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   <div className="shrink-0">
                     <button
                       onClick={() => setSelectedEmailPreview(log)}
-                      className="px-3 py-1.5 bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-800/50 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+                      className="px-3 py-1.5 bg-primary/10 hover:bg-primary/15 text-primary border border-primary/25/50 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Preview Rendered Email</span>
@@ -1130,20 +1145,20 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
       {/* TAB 5: ADMINISTRATOR ACTION AUDIT HISTORY */}
       {activeTab === 'AUDIT_LOGS' && (
-        <div className="bg-[#0c1324] border border-t-0 border-purple-950/50 rounded-b-2xl p-4 sm:p-6 shadow-xl space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-2 border-b border-slate-800">
+        <div className="glass-panel rounded-xl p-4 sm:p-6 shadow-2xl space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-2 border-b border-white/[0.06]">
             <div>
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <h2 className="text-sm font-bold text-on-surface flex items-center gap-2">
                 <History className="w-4 h-4 text-purple-400" />
                 <span>Administrator Action Audit History</span>
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-on-surface-variant">
                 Institutional accountability record: logs every registration approval, rejection, account freeze, reactivation, and student deletion.
               </p>
             </div>
             <button
               onClick={fetchActionLogs}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition self-start md:self-auto cursor-pointer"
+              className="px-3 py-1.5 bg-surface-container-high hover:bg-white/[0.08] text-on-surface-variant rounded-lg text-xs font-semibold flex items-center gap-1.5 transition self-start md:self-auto cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingActionLogs ? 'animate-spin' : ''}`} />
               <span>Refresh Audit Trail</span>
@@ -1151,14 +1166,14 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           </div>
 
           {actionLogs.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-xs">
+            <div className="text-center py-12 text-on-surface-variant text-xs">
               No administrative actions recorded in audit log yet.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-slate-800">
+            <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
               <table className="w-full text-left border-collapse text-xs min-w-[700px]">
                 <thead>
-                  <tr className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase font-mono text-[10px]">
+                  <tr className="bg-surface-container-lowest/80 border-b border-white/[0.06] text-on-surface-variant uppercase font-mono text-[10px]">
                     <th className="py-3 px-3">Timestamp</th>
                     <th className="py-3 px-3">Action</th>
                     <th className="py-3 px-3">Student Name</th>
@@ -1167,17 +1182,17 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                     <th className="py-3 px-3">Performed By</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 bg-slate-900/20">
+                <tbody className="divide-y divide-white/[0.06]/60 bg-surface-dim/20">
                   {actionLogs.map(log => (
-                    <tr key={log.id} className="hover:bg-slate-900/50 transition">
-                      <td className="py-3 px-3 font-mono text-slate-400 text-[11px] whitespace-nowrap">
+                    <tr key={log.id} className="hover:bg-surface-dim/50 transition">
+                      <td className="py-3 px-3 font-mono text-on-surface-variant text-[11px] whitespace-nowrap">
                         {new Date(log.performedAt).toLocaleString()}
                       </td>
                       <td className="py-3 px-3">
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase inline-flex items-center gap-1 ${
                             log.action === 'FREEZE'
-                              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                              ? 'bg-primary/15 text-primary border border-primary/30'
                               : log.action === 'UNFREEZE'
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                               : log.action === 'APPROVE'
@@ -1193,16 +1208,16 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                           <span>{log.action}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-3 font-semibold text-white">
+                      <td className="py-3 px-3 font-semibold text-on-surface">
                         {log.studentName}
                       </td>
-                      <td className="py-3 px-3 font-mono text-cyan-400">
+                      <td className="py-3 px-3 font-mono text-primary">
                         {log.studentId}
                       </td>
-                      <td className="py-3 px-3 text-slate-300 max-w-xs break-words">
+                      <td className="py-3 px-3 text-on-surface-variant max-w-xs break-words">
                         {log.reason || '—'}
                       </td>
-                      <td className="py-3 px-3 text-slate-400 font-mono text-[11px]">
+                      <td className="py-3 px-3 text-on-surface-variant font-mono text-[11px]">
                         {log.performedBy || 'Admin'}
                       </td>
                     </tr>
@@ -1217,65 +1232,65 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       {/* STUDENT DETAILS INSPECTION MODAL */}
       {inspectStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0c1324] border border-cyan-500/40 rounded-2xl max-w-lg w-full p-6 shadow-2xl text-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-surface-container-low border border-primary/30 rounded-xl max-w-lg w-full p-6 shadow-2xl text-on-surface space-y-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <div>
-                <h3 className="text-base font-bold text-white">{inspectStudent.name}</h3>
-                <span className="font-mono text-cyan-400 text-xs font-bold">{inspectStudent.studentId || 'N/A'}</span>
+                <h3 className="text-base font-bold text-on-surface">{inspectStudent.name}</h3>
+                <span className="font-mono text-primary text-xs font-bold">{inspectStudent.studentId || 'N/A'}</span>
               </div>
-              <button onClick={() => setInspectStudent(null)} className="text-slate-400 hover:text-white">✕</button>
+              <button onClick={() => setInspectStudent(null)} className="text-on-surface-variant hover:text-on-surface">✕</button>
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="grid grid-cols-2 gap-2 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+              <div className="grid grid-cols-2 gap-2 bg-surface-dim/60 p-3 rounded-xl border border-white/[0.06]">
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase block">Institutional Email</span>
-                  <span className="font-mono text-slate-200">{inspectStudent.email}</span>
+                  <span className="text-outline text-[10px] uppercase block">Institutional Email</span>
+                  <span className="font-mono text-on-surface">{inspectStudent.email}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase block">Registration Status</span>
+                  <span className="text-outline text-[10px] uppercase block">Registration Status</span>
                   <span className="font-bold text-emerald-400">{inspectStudent.status}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase block">Department</span>
-                  <span className="text-slate-200">{inspectStudent.department}</span>
+                  <span className="text-outline text-[10px] uppercase block">Department</span>
+                  <span className="text-on-surface">{inspectStudent.department}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase block">Semester / Class</span>
-                  <span className="text-slate-200">Semester {inspectStudent.semester || 5}</span>
+                  <span className="text-outline text-[10px] uppercase block">Semester / Class</span>
+                  <span className="text-on-surface">Semester {inspectStudent.semester || 5}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase block">Phone</span>
-                  <span className="text-slate-200">{inspectStudent.phone || 'Not provided'}</span>
+                  <span className="text-outline text-[10px] uppercase block">Phone</span>
+                  <span className="text-on-surface">{inspectStudent.phone || 'Not provided'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase block">Enrolled Date</span>
-                  <span className="text-slate-200">{inspectStudent.enrolledDate}</span>
+                  <span className="text-outline text-[10px] uppercase block">Enrolled Date</span>
+                  <span className="text-on-surface">{inspectStudent.enrolledDate}</span>
                 </div>
               </div>
 
               {inspectStudent.address && (
-                <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                  <span className="text-slate-500 text-[10px] uppercase block">Permanent Address</span>
-                  <p className="text-slate-300 mt-0.5">{inspectStudent.address}</p>
+                <div className="bg-surface-dim/60 p-3 rounded-xl border border-white/[0.06]">
+                  <span className="text-outline text-[10px] uppercase block">Permanent Address</span>
+                  <p className="text-on-surface-variant mt-0.5">{inspectStudent.address}</p>
                 </div>
               )}
 
               {inspectStudent.status === 'FROZEN' && (
-                <div className="bg-cyan-950/40 p-3 rounded-xl border border-cyan-800/50 text-cyan-300 space-y-1">
-                  <span className="text-cyan-400 text-[10px] uppercase block font-bold flex items-center gap-1.5">
+                <div className="bg-primary/10/40 p-3 rounded-xl border border-primary/25/50 text-primary space-y-1">
+                  <span className="text-primary text-[10px] uppercase block font-bold flex items-center gap-1.5">
                     <Snowflake className="w-3.5 h-3.5" /> Account Restricted / Frozen
                   </span>
-                  <p className="text-xs text-slate-200 mt-1">
+                  <p className="text-xs text-on-surface mt-1">
                     Administrative Reason: <strong>{inspectStudent.freezeReason || 'Administrative hold applied'}</strong>
                   </p>
                   {inspectStudent.frozenAt && (
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-on-surface-variant">
                       Enacted: {new Date(inspectStudent.frozenAt).toLocaleString()}
                     </p>
                   )}
                   {inspectStudent.frozenBy && (
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-on-surface-variant">
                       Restricted By: {inspectStudent.frozenBy}
                     </p>
                   )}
@@ -1293,7 +1308,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setInspectStudent(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition"
+                className="px-4 py-2 bg-surface-container-high hover:bg-white/[0.08] text-on-surface rounded-xl text-xs font-semibold transition"
               >
                 Close
               </button>
@@ -1305,22 +1320,22 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       {/* FREEZE ACCOUNT MODAL */}
       {freezingStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0c1324] border border-cyan-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-cyan-300 flex items-center gap-2">
-                <Snowflake className="w-5 h-5 text-cyan-400" />
+          <div className="bg-surface-container-low border border-primary/30 rounded-xl max-w-md w-full p-6 shadow-2xl text-on-surface space-y-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+              <h3 className="text-base font-bold text-primary flex items-center gap-2">
+                <Snowflake className="w-5 h-5 text-primary" />
                 <span>Freeze Student Account</span>
               </h3>
-              <button onClick={() => setFreezingStudent(null)} className="text-slate-400 hover:text-white">✕</button>
+              <button onClick={() => setFreezingStudent(null)} className="text-on-surface-variant hover:text-on-surface">✕</button>
             </div>
 
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-on-surface-variant">
               Restricting portal access for <strong>{freezingStudent.name}</strong> ({freezingStudent.studentId || freezingStudent.id}).
               Any active sessions will be invalidated immediately in real-time, and student login will be blocked.
             </p>
 
             <div>
-              <label className="block text-slate-400 mb-1 font-semibold text-xs">
+              <label className="block text-on-surface-variant mb-1 font-semibold text-xs">
                 Reason for Account Restriction (Mandatory) *
               </label>
               <textarea
@@ -1328,9 +1343,9 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 value={freezeReason}
                 onChange={e => setFreezeReason(e.target.value)}
                 placeholder="e.g. Suspicious login activity, pending KTU verification, disciplinary hold"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-cyan-400"
+                className="w-full bg-surface-dim border border-white/10 rounded-xl p-3 text-xs text-on-surface focus:outline-none focus:border-cyan-400"
               />
-              <p className="text-[10px] text-slate-500 mt-1">
+              <p className="text-[10px] text-outline mt-1">
                 This reason will be logged in the administrative audit history and displayed on the student's restricted notice screen.
               </p>
             </div>
@@ -1338,14 +1353,14 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setFreezingStudent(null)}
-                className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs hover:bg-slate-700 transition cursor-pointer"
+                className="px-4 py-2 bg-surface-container-high text-on-surface-variant rounded-xl text-xs hover:bg-white/[0.08] transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 disabled={isProcessingAction || !freezeReason.trim()}
                 onClick={handleConfirmFreeze}
-                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-xl text-xs transition disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-primary-container hover:bg-primary text-on-primary-container font-bold rounded-xl text-xs transition disabled:opacity-50 cursor-pointer"
               >
                 {isProcessingAction ? 'Freezing Account...' : 'Confirm Freeze'}
               </button>
@@ -1357,42 +1372,42 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       {/* REJECTION REASON MODAL */}
       {rejectingStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0c1324] border border-rose-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-surface-container-low border border-rose-500/40 rounded-xl max-w-md w-full p-6 shadow-2xl text-on-surface space-y-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <h3 className="text-base font-bold text-rose-300 flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 text-rose-400" />
                 <span>Reject Registration</span>
               </h3>
-              <button onClick={() => setRejectingStudent(null)} className="text-slate-400 hover:text-white">✕</button>
+              <button onClick={() => setRejectingStudent(null)} className="text-on-surface-variant hover:text-on-surface">✕</button>
             </div>
 
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-on-surface-variant">
               Rejecting application for <strong>{rejectingStudent.name}</strong> ({rejectingStudent.studentId}). An official rejection notification email will be dispatched to <code>{rejectingStudent.email}</code>.
             </p>
 
             <div>
-              <label className="block text-slate-400 mb-1 font-semibold text-xs">
+              <label className="block text-on-surface-variant mb-1 font-semibold text-xs">
                 Administrator Remarks / Rejection Reason:
               </label>
               <textarea
                 rows={3}
                 value={rejectReason}
                 onChange={e => setRejectReason(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-rose-400"
+                className="w-full bg-surface-dim border border-white/10 rounded-xl p-3 text-xs text-on-surface focus:outline-none focus:border-rose-400"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setRejectingStudent(null)}
-                className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs"
+                className="px-4 py-2 bg-surface-container-high text-on-surface-variant rounded-xl text-xs"
               >
                 Cancel
               </button>
               <button
                 disabled={isProcessingAction}
                 onClick={handleConfirmReject}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition"
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-on-surface font-bold rounded-xl text-xs transition"
               >
                 {isProcessingAction ? 'Dispatching Notice...' : 'Confirm Rejection'}
               </button>
@@ -1404,33 +1419,33 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       {/* RENDERED EMAIL PREVIEW MODAL */}
       {selectedEmailPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0c1324] border border-cyan-500/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl text-slate-100 space-y-4 max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-surface-container-low border border-primary/30 rounded-xl max-w-2xl w-full p-6 shadow-2xl text-on-surface space-y-4 max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-cyan-400" />
+                <h3 className="text-sm font-bold text-on-surface flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-primary" />
                   <span>Email Dispatch Audit Preview</span>
                 </h3>
-                <span className="text-xs text-slate-400">Recipient: {selectedEmailPreview.recipientEmail}</span>
+                <span className="text-xs text-on-surface-variant">Recipient: {selectedEmailPreview.recipientEmail}</span>
               </div>
-              <button onClick={() => setSelectedEmailPreview(null)} className="text-slate-400 hover:text-white">✕</button>
+              <button onClick={() => setSelectedEmailPreview(null)} className="text-on-surface-variant hover:text-on-surface">✕</button>
             </div>
 
-            <div className="flex-1 overflow-y-auto rounded-xl border border-slate-800 bg-black/40 p-4">
+            <div className="flex-1 overflow-y-auto rounded-xl border border-white/[0.06] bg-black/40 p-4">
               {selectedEmailPreview.previewHtml ? (
                 <div
                   className="bg-transparent"
                   dangerouslySetInnerHTML={{ __html: selectedEmailPreview.previewHtml }}
                 />
               ) : (
-                <p className="text-xs text-slate-400">No HTML preview stored for this entry.</p>
+                <p className="text-xs text-on-surface-variant">No HTML preview stored for this entry.</p>
               )}
             </div>
 
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setSelectedEmailPreview(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold"
+                className="px-4 py-2 bg-surface-container-high hover:bg-white/[0.08] text-on-surface rounded-xl text-xs font-semibold"
               >
                 Close Preview
               </button>
@@ -1442,55 +1457,55 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       {/* DIRECT ENROLLMENT MODAL */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0c1324] border border-purple-500/40 rounded-2xl max-w-lg w-full p-6 shadow-2xl text-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white">Enroll Student Directly (Admin Override)</h3>
-              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-white">✕</button>
+          <div className="bg-surface-container-low border border-purple-500/40 rounded-xl max-w-lg w-full p-6 shadow-2xl text-on-surface space-y-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+              <h3 className="text-base font-bold text-on-surface">Enroll Student Directly (Admin Override)</h3>
+              <button onClick={() => setShowAddModal(false)} className="text-on-surface-variant hover:text-on-surface">✕</button>
             </div>
 
             <form onSubmit={handleAddStudentSubmit} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Student Name *</label>
+                  <label className="block text-on-surface-variant mb-1 font-semibold">Student Name *</label>
                   <input
                     type="text"
                     required
                     value={newName}
                     onChange={e => setNewName(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                    className="w-full bg-surface-dim border border-white/10 rounded-lg px-3 py-2 text-on-surface"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Student Roll ID *</label>
+                  <label className="block text-on-surface-variant mb-1 font-semibold">Student Roll ID *</label>
                   <input
                     type="text"
                     required
                     placeholder="BMC24CS096"
                     value={newStudentId}
                     onChange={e => setNewStudentId(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+                    className="w-full bg-surface-dim border border-white/10 rounded-lg px-3 py-2 text-on-surface font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">College Email *</label>
+                <label className="block text-on-surface-variant mb-1 font-semibold">College Email *</label>
                 <input
                   type="email"
                   required
                   value={newEmail}
                   onChange={e => setNewEmail(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                  className="w-full bg-surface-dim border border-white/10 rounded-lg px-3 py-2 text-on-surface"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Department</label>
+                  <label className="block text-on-surface-variant mb-1 font-semibold">Department</label>
                   <select
                     value={newDept}
                     onChange={e => setNewDept(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                    className="w-full bg-surface-dim border border-white/10 rounded-lg px-3 py-2 text-on-surface"
                   >
                     <option value="Computer Science and Engineering">Computer Science & Engineering</option>
                     <option value="Electronics and Communication Engineering">Electronics & Communication</option>
@@ -1499,11 +1514,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Current Semester</label>
+                  <label className="block text-on-surface-variant mb-1 font-semibold">Current Semester</label>
                   <select
                     value={newSem}
                     onChange={e => setNewSem(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                    className="w-full bg-surface-dim border border-white/10 rounded-lg px-3 py-2 text-on-surface"
                   >
                     <option value="5">Semester 5 (Current B.Tech)</option>
                     <option value="1">Semester 1</option>
@@ -1519,21 +1534,21 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Phone</label>
+                  <label className="block text-on-surface-variant mb-1 font-semibold">Phone</label>
                   <input
                     type="tel"
                     value={newPhone}
                     onChange={e => setNewPhone(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                    className="w-full bg-surface-dim border border-white/10 rounded-lg px-3 py-2 text-on-surface"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Address</label>
+                  <label className="block text-on-surface-variant mb-1 font-semibold">Address</label>
                   <input
                     type="text"
                     value={newAddress}
                     onChange={e => setNewAddress(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                    className="w-full bg-surface-dim border border-white/10 rounded-lg px-3 py-2 text-on-surface"
                   />
                 </div>
               </div>
@@ -1542,14 +1557,14 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg"
+                  className="px-4 py-2 bg-surface-container-high text-on-surface-variant rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg transition"
+                  className="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-on-surface font-bold rounded-lg transition"
                 >
                   {isSubmitting ? 'Enrolling...' : 'Commit to Database'}
                 </button>
