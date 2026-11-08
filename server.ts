@@ -12,7 +12,27 @@ import {
   initialRecommendations,
   initialExamNotice,
 } from './server/initialData.ts';
-import { User, StudentStatus, StudyMaterial, ProfileEditRequest, AcademicRecommendation } from './src/types.ts';
+import {
+  initialDepartments,
+  initialCourses,
+  initialAcademicYears,
+  initialTimetableDefinitions,
+  initialManagedTimetableSlots,
+  initialExamNotices,
+} from './server/academicData.ts';
+import {
+  User,
+  StudentStatus,
+  StudyMaterial,
+  ProfileEditRequest,
+  AcademicRecommendation,
+  Department,
+  Course,
+  AcademicYear,
+  TimetableDefinition,
+  TimetableSlot,
+  ExamNoticeRecord,
+} from './src/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +48,37 @@ let recommendations: AcademicRecommendation[] = [...initialRecommendations];
 let examNotice = { ...initialExamNotice };
 // Audit log of administrator actions (Freeze, Unfreeze, Approve, Reject, Delete)
 let adminActionLogs: any[] = [];
+
+// College-wide academic structure (local store for the demo, Firestore-ready)
+let departments: Department[] = [...initialDepartments];
+let courses: Course[] = [...initialCourses];
+let academicYears: AcademicYear[] = [...initialAcademicYears];
+let timetableDefinitions: TimetableDefinition[] = [...initialTimetableDefinitions];
+let managedTimetableSlots: TimetableSlot[] = [...initialManagedTimetableSlots];
+let examNotices: ExamNoticeRecord[] = [...initialExamNotices];
+
+const nowIso = () => new Date().toISOString();
+const nextId = (prefix: string) =>
+  `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+const syncLegacyTimetable = () => {
+  const defaultSlots = managedTimetableSlots
+    .filter(slot => slot.timetableId === 'tt-cse-s5-a-2026')
+    .map(slot => ({
+      id: slot.id,
+      day: slot.day,
+      time: slot.time,
+      subjectCode: slot.subjectCode,
+      subjectName: slot.subjectName,
+      room: slot.room,
+      facultyName: slot.facultyName,
+      periodIndex: slot.periodIndex,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      isLab: slot.isLab,
+    }));
+  if (defaultSlots.length > 0) timetable = defaultSlots;
+};
 
 import crypto from 'crypto';
 import { emailService, emailDeliveryLogs } from './server/services/emailService.ts';
@@ -642,6 +693,504 @@ async function startServer() {
     if (!rec) return res.status(404).json({ success: false, message: 'Not found.' });
     rec.completed = !rec.completed;
     return res.json({ success: true, data: rec });
+  });
+
+  // ----------------------------------------------------
+  // College-wide administration endpoints
+  // ----------------------------------------------------
+
+  // 10. Departments
+  app.get('/api/v1/departments', (_req: Request, res: Response) => {
+    const data = departments.map(dept => ({
+      ...dept,
+      courseCount: courses.filter(course => course.deptCode === dept.code).length,
+      timetableCount: timetableDefinitions.filter(tt => tt.deptCode === dept.code).length,
+      studentCount: users.filter(
+        user => user.role === 'STUDENT' && user.department === dept.name
+      ).length,
+    }));
+    return res.json({ success: true, count: data.length, data });
+  });
+
+  app.post('/api/v1/departments', (req: Request, res: Response) => {
+    const { code, name, shortName, hod, established, status } = req.body;
+    if (!code || !name) {
+      return res.status(400).json({ success: false, message: 'Department code and name are required.' });
+    }
+    const cleanCode = String(code).trim().toUpperCase();
+    if (departments.some(dept => dept.code === cleanCode)) {
+      return res.status(409).json({ success: false, message: 'A department with this code already exists.' });
+    }
+    const record: Department = {
+      code: cleanCode,
+      name: String(name).trim(),
+      shortName: String(shortName || cleanCode).trim().toUpperCase(),
+      hod: String(hod || '').trim(),
+      established: Number(established) || new Date().getFullYear(),
+      status: status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
+    };
+    departments.push(record);
+    return res.status(201).json({ success: true, data: record, message: 'Department created.' });
+  });
+
+  app.put('/api/v1/departments/:code', (req: Request, res: Response) => {
+    const code = req.params.code.toUpperCase();
+    const index = departments.findIndex(dept => dept.code === code);
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: 'Department not found.' });
+    }
+    const { name, shortName, hod, established, status } = req.body;
+    const previous = departments[index];
+    departments[index] = {
+      ...previous,
+      name: name ? String(name).trim() : previous.name,
+      shortName: shortName ? String(shortName).trim().toUpperCase() : previous.shortName,
+      hod: hod !== undefined ? String(hod).trim() : previous.hod,
+      established: established !== undefined ? Number(established) : previous.established,
+      status: status === 'INACTIVE' ? 'INACTIVE' : status === 'ACTIVE' ? 'ACTIVE' : previous.status,
+    };
+    if (name && name !== previous.name) {
+      users = users.map(user =>
+        user.department === previous.name ? { ...user, department: departments[index].name } : user
+      );
+    }
+    return res.json({ success: true, data: departments[index], message: 'Department updated.' });
+  });
+
+  app.delete('/api/v1/departments/:code', (req: Request, res: Response) => {
+    const code = req.params.code.toUpperCase();
+    const dept = departments.find(item => item.code === code);
+    if (!dept) {
+      return res.status(404).json({ success: false, message: 'Department not found.' });
+    }
+    if (courses.some(course => course.deptCode === code)) {
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot delete a department that still has courses. Reassign or remove its courses first.',
+      });
+    }
+    if (timetableDefinitions.some(tt => tt.deptCode === code)) {
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot delete a department that still has timetable definitions.',
+      });
+    }
+    departments = departments.filter(item => item.code !== code);
+    return res.json({ success: true, message: 'Department removed.' });
+  });
+
+  // 11. Courses
+  app.get('/api/v1/courses', (req: Request, res: Response) => {
+    const { deptCode, semester, type, search } = req.query;
+    let list = [...courses];
+    if (deptCode && deptCode !== 'ALL') list = list.filter(course => course.deptCode === deptCode);
+    if (semester && semester !== 'ALL') list = list.filter(course => course.semester === Number(semester));
+    if (type && type !== 'ALL') list = list.filter(course => course.type === type);
+    if (search) {
+      const q = String(search).toLowerCase();
+      list = list.filter(
+        course =>
+          course.code.toLowerCase().includes(q) ||
+          course.name.toLowerCase().includes(q) ||
+          (course.facultyName || '').toLowerCase().includes(q)
+      );
+    }
+    return res.json({ success: true, count: list.length, data: list });
+  });
+
+  app.post('/api/v1/courses', (req: Request, res: Response) => {
+    const { code, name, deptCode, semester, credits, type, academicYear, facultyName, status } = req.body;
+    if (!code || !name || !deptCode || !semester) {
+      return res.status(400).json({
+        success: false,
+        message: 'Course code, name, department and semester are required.',
+      });
+    }
+    const cleanCode = String(code).trim().toUpperCase();
+    if (courses.some(course => course.code === cleanCode)) {
+      return res.status(409).json({ success: false, message: 'A course with this code already exists.' });
+    }
+    if (!departments.some(dept => dept.code === deptCode)) {
+      return res.status(400).json({ success: false, message: 'Unknown department code.' });
+    }
+    const record: Course = {
+      id: nextId('course'),
+      code: cleanCode,
+      name: String(name).trim(),
+      deptCode: String(deptCode),
+      semester: Number(semester),
+      credits: Number(credits) || 3,
+      type: ['THEORY', 'LAB', 'ELECTIVE', 'PROJECT'].includes(type) ? type : 'THEORY',
+      academicYear: academicYear || '2026-27',
+      facultyName: facultyName ? String(facultyName).trim() : '',
+      status: status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
+    };
+    courses.push(record);
+    return res.status(201).json({ success: true, data: record, message: 'Course created.' });
+  });
+
+  app.put('/api/v1/courses/:id', (req: Request, res: Response) => {
+    const index = courses.findIndex(course => course.id === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: 'Course not found.' });
+    }
+    const previous = courses[index];
+    const { code, name, deptCode, semester, credits, type, academicYear, facultyName, status } = req.body;
+    courses[index] = {
+      ...previous,
+      code: code ? String(code).trim().toUpperCase() : previous.code,
+      name: name ? String(name).trim() : previous.name,
+      deptCode: deptCode || previous.deptCode,
+      semester: semester ? Number(semester) : previous.semester,
+      credits: credits !== undefined ? Number(credits) : previous.credits,
+      type: ['THEORY', 'LAB', 'ELECTIVE', 'PROJECT'].includes(type) ? type : previous.type,
+      academicYear: academicYear || previous.academicYear,
+      facultyName: facultyName !== undefined ? String(facultyName).trim() : previous.facultyName,
+      status: status === 'INACTIVE' ? 'INACTIVE' : status === 'ACTIVE' ? 'ACTIVE' : previous.status,
+    };
+    return res.json({ success: true, data: courses[index], message: 'Course updated.' });
+  });
+
+  app.delete('/api/v1/courses/:id', (req: Request, res: Response) => {
+    const course = courses.find(item => item.id === req.params.id);
+    if (!course) {
+      return res.status(404).json({ success: false, message: 'Course not found.' });
+    }
+    courses = courses.filter(item => item.id !== req.params.id);
+    return res.json({ success: true, message: 'Course removed.' });
+  });
+
+  // 12. Academic years
+  app.get('/api/v1/academic-years', (_req: Request, res: Response) => {
+    return res.json({ success: true, count: academicYears.length, data: academicYears });
+  });
+
+  app.post('/api/v1/academic-years', (req: Request, res: Response) => {
+    const { label, startDate, endDate, status } = req.body;
+    if (!label) {
+      return res.status(400).json({ success: false, message: 'Academic year label is required.' });
+    }
+    if (academicYears.some(year => year.label === label)) {
+      return res.status(409).json({ success: false, message: 'Academic year already exists.' });
+    }
+    const record: AcademicYear = {
+      id: nextId('ay'),
+      label: String(label).trim(),
+      startDate: startDate || '',
+      endDate: endDate || '',
+      status: status === 'ACTIVE' ? 'ACTIVE' : 'ARCHIVED',
+    };
+    academicYears.push(record);
+    return res.status(201).json({ success: true, data: record, message: 'Academic year created.' });
+  });
+
+  app.put('/api/v1/academic-years/:id', (req: Request, res: Response) => {
+    const index = academicYears.findIndex(year => year.id === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: 'Academic year not found.' });
+    }
+    const previous = academicYears[index];
+    const { label, startDate, endDate, status } = req.body;
+    academicYears[index] = {
+      ...previous,
+      label: label ? String(label).trim() : previous.label,
+      startDate: startDate !== undefined ? startDate : previous.startDate,
+      endDate: endDate !== undefined ? endDate : previous.endDate,
+      status: status === 'ACTIVE' ? 'ACTIVE' : status === 'ARCHIVED' ? 'ARCHIVED' : previous.status,
+    };
+    return res.json({ success: true, data: academicYears[index], message: 'Academic year updated.' });
+  });
+
+  app.delete('/api/v1/academic-years/:id', (req: Request, res: Response) => {
+    const year = academicYears.find(item => item.id === req.params.id);
+    if (!year) {
+      return res.status(404).json({ success: false, message: 'Academic year not found.' });
+    }
+    academicYears = academicYears.filter(item => item.id !== req.params.id);
+    return res.json({ success: true, message: 'Academic year removed.' });
+  });
+
+  // 13. Timetable definitions and scoped slots
+  app.get('/api/v1/timetables', (req: Request, res: Response) => {
+    const { deptCode, semester, academicYear } = req.query;
+    let list = timetableDefinitions.map(tt => ({
+      ...tt,
+      slotCount: managedTimetableSlots.filter(slot => slot.timetableId === tt.id).length,
+    }));
+    if (deptCode && deptCode !== 'ALL') list = list.filter(tt => tt.deptCode === deptCode);
+    if (semester && semester !== 'ALL') list = list.filter(tt => tt.semester === Number(semester));
+    if (academicYear && academicYear !== 'ALL') list = list.filter(tt => tt.academicYear === academicYear);
+    list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return res.json({ success: true, count: list.length, data: list });
+  });
+
+  app.post('/api/v1/timetables', (req: Request, res: Response) => {
+    const { name, deptCode, semester, batch, section, academicYear, status } = req.body;
+    if (!name || !deptCode || !semester) {
+      return res.status(400).json({
+        success: false,
+        message: 'Timetable name, department and semester are required.',
+      });
+    }
+    if (!departments.some(dept => dept.code === deptCode)) {
+      return res.status(400).json({ success: false, message: 'Unknown department code.' });
+    }
+    const record: TimetableDefinition = {
+      id: nextId('tt'),
+      name: String(name).trim(),
+      deptCode: String(deptCode),
+      semester: Number(semester),
+      batch: ['ALPHA', 'BETA', 'ALL'].includes(batch) ? batch : 'ALL',
+      section: String(section || 'A').toUpperCase(),
+      academicYear: academicYear || '2026-27',
+      status: ['DRAFT', 'ACTIVE', 'ARCHIVED'].includes(status) ? status : 'DRAFT',
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+    timetableDefinitions.push(record);
+    return res.status(201).json({ success: true, data: record, message: 'Timetable created.' });
+  });
+
+  app.put('/api/v1/timetables/:id', (req: Request, res: Response) => {
+    const index = timetableDefinitions.findIndex(tt => tt.id === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: 'Timetable not found.' });
+    }
+    const previous = timetableDefinitions[index];
+    const { name, deptCode, semester, batch, section, academicYear, status } = req.body;
+    const next: TimetableDefinition = {
+      ...previous,
+      name: name ? String(name).trim() : previous.name,
+      deptCode: deptCode || previous.deptCode,
+      semester: semester ? Number(semester) : previous.semester,
+      batch: ['ALPHA', 'BETA', 'ALL'].includes(batch) ? batch : previous.batch,
+      section: section ? String(section).toUpperCase() : previous.section,
+      academicYear: academicYear || previous.academicYear,
+      status: ['DRAFT', 'ACTIVE', 'ARCHIVED'].includes(status) ? status : previous.status,
+      updatedAt: nowIso(),
+    };
+    timetableDefinitions[index] = next;
+    managedTimetableSlots = managedTimetableSlots.map(slot =>
+      slot.timetableId === next.id
+        ? {
+            ...slot,
+            semester: next.semester,
+            deptCode: next.deptCode as TimetableSlot['deptCode'],
+            batch: next.batch,
+            section: next.section,
+            academicYear: next.academicYear,
+          }
+        : slot
+    );
+    syncLegacyTimetable();
+    return res.json({ success: true, data: next, message: 'Timetable updated.' });
+  });
+
+  app.delete('/api/v1/timetables/:id', (req: Request, res: Response) => {
+    const tt = timetableDefinitions.find(item => item.id === req.params.id);
+    if (!tt) {
+      return res.status(404).json({ success: false, message: 'Timetable not found.' });
+    }
+    timetableDefinitions = timetableDefinitions.filter(item => item.id !== tt.id);
+    managedTimetableSlots = managedTimetableSlots.filter(slot => slot.timetableId !== tt.id);
+    syncLegacyTimetable();
+    return res.json({ success: true, message: 'Timetable and its slots removed.' });
+  });
+
+  app.get('/api/v1/timetables/:id/slots', (req: Request, res: Response) => {
+    const tt = timetableDefinitions.find(item => item.id === req.params.id);
+    if (!tt) {
+      return res.status(404).json({ success: false, message: 'Timetable not found.' });
+    }
+    const data = managedTimetableSlots.filter(slot => slot.timetableId === tt.id);
+    return res.json({ success: true, count: data.length, data });
+  });
+
+  app.post('/api/v1/timetables/:id/slots', (req: Request, res: Response) => {
+    const tt = timetableDefinitions.find(item => item.id === req.params.id);
+    if (!tt) {
+      return res.status(404).json({ success: false, message: 'Timetable not found.' });
+    }
+    const { day, periodIndex, time, subjectCode, subjectName, room, facultyName, startTime, endTime, isLab } = req.body;
+    if (!day || !periodIndex || !subjectCode || !subjectName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Day, period, subject code and subject name are required.',
+      });
+    }
+    if (!['MON', 'TUE', 'WED', 'THU', 'FRI'].includes(day)) {
+      return res.status(400).json({ success: false, message: 'Day must be MON–FRI.' });
+    }
+    const id = `${tt.id}-${day}-p${Number(periodIndex)}`;
+    const record: TimetableSlot = {
+      id,
+      timetableId: tt.id,
+      day,
+      periodIndex: Number(periodIndex),
+      time: time || `${startTime || ''} - ${endTime || ''}`.trim(),
+      startTime,
+      endTime,
+      subjectCode: String(subjectCode).trim().toUpperCase(),
+      subjectName: String(subjectName).trim(),
+      room: String(room || '').trim(),
+      facultyName: String(facultyName || '').trim(),
+      isLab: Boolean(isLab),
+      semester: tt.semester,
+      deptCode: tt.deptCode as TimetableSlot['deptCode'],
+      batch: tt.batch,
+      section: tt.section,
+      academicYear: tt.academicYear,
+    };
+    managedTimetableSlots = [
+      ...managedTimetableSlots.filter(slot => slot.id !== id),
+      record,
+    ];
+    const defIndex = timetableDefinitions.findIndex(item => item.id === tt.id);
+    timetableDefinitions[defIndex] = { ...timetableDefinitions[defIndex], updatedAt: nowIso() };
+    syncLegacyTimetable();
+    return res.status(201).json({ success: true, data: record, message: 'Slot saved.' });
+  });
+
+  app.delete('/api/v1/timetables/:id/slots/:slotId', (req: Request, res: Response) => {
+    const tt = timetableDefinitions.find(item => item.id === req.params.id);
+    if (!tt) {
+      return res.status(404).json({ success: false, message: 'Timetable not found.' });
+    }
+    managedTimetableSlots = managedTimetableSlots.filter(slot => slot.id !== req.params.slotId);
+    const defIndex = timetableDefinitions.findIndex(item => item.id === tt.id);
+    timetableDefinitions[defIndex] = { ...timetableDefinitions[defIndex], updatedAt: nowIso() };
+    syncLegacyTimetable();
+    return res.json({ success: true, message: 'Slot removed.' });
+  });
+
+  // 14. Examination notices
+  app.get('/api/v1/exam-notices', (req: Request, res: Response) => {
+    const { deptCode, semester, academicYear, published, search } = req.query;
+    let list = [...examNotices];
+    if (deptCode && deptCode !== 'ALL') list = list.filter(item => item.deptCode === deptCode);
+    if (semester && semester !== 'ALL') list = list.filter(item => Number(item.semester) === Number(semester));
+    if (academicYear && academicYear !== 'ALL') list = list.filter(item => item.academicYear === academicYear);
+    if (published === 'true') list = list.filter(item => item.published);
+    if (published === 'false') list = list.filter(item => !item.published);
+    if (search) {
+      const q = String(search).toLowerCase();
+      list = list.filter(
+        item => item.title.toLowerCase().includes(q) || item.series.toLowerCase().includes(q)
+      );
+    }
+    list.sort((a, b) => b.startDate.localeCompare(a.startDate));
+    return res.json({ success: true, count: list.length, data: list });
+  });
+
+  app.post('/api/v1/exam-notices', (req: Request, res: Response) => {
+    const { title, series, deptCode, semester, academicYear, startDate, endDate, schedule, published } = req.body;
+    if (!title || !deptCode || !semester) {
+      return res.status(400).json({
+        success: false,
+        message: 'Exam title, department and semester are required.',
+      });
+    }
+    const record: ExamNoticeRecord = {
+      id: nextId('exam'),
+      title: String(title).trim(),
+      series: String(series || 'Series I').trim(),
+      deptCode: String(deptCode) as ExamNoticeRecord['deptCode'],
+      semester: Number(semester),
+      academicYear: academicYear || '2026-27',
+      startDate: startDate || '',
+      endDate: endDate || '',
+      schedule: Array.isArray(schedule) ? schedule : [],
+      published: Boolean(published),
+      authorUid: 'usr_admin_verified',
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+    examNotices.push(record);
+    return res.status(201).json({ success: true, data: record, message: 'Exam notice created.' });
+  });
+
+  app.put('/api/v1/exam-notices/:id', (req: Request, res: Response) => {
+    const index = examNotices.findIndex(item => item.id === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: 'Exam notice not found.' });
+    }
+    const previous = examNotices[index];
+    const { title, series, deptCode, semester, academicYear, startDate, endDate, schedule, published } = req.body;
+    examNotices[index] = {
+      ...previous,
+      title: title ? String(title).trim() : previous.title,
+      series: series ? String(series).trim() : previous.series,
+      deptCode: deptCode ? (String(deptCode) as ExamNoticeRecord['deptCode']) : previous.deptCode,
+      semester: semester ? Number(semester) : previous.semester,
+      academicYear: academicYear || previous.academicYear,
+      startDate: startDate !== undefined ? startDate : previous.startDate,
+      endDate: endDate !== undefined ? endDate : previous.endDate,
+      schedule: Array.isArray(schedule) ? schedule : previous.schedule,
+      published: published !== undefined ? Boolean(published) : previous.published,
+      updatedAt: nowIso(),
+    };
+    return res.json({ success: true, data: examNotices[index], message: 'Exam notice updated.' });
+  });
+
+  app.delete('/api/v1/exam-notices/:id', (req: Request, res: Response) => {
+    const notice = examNotices.find(item => item.id === req.params.id);
+    if (!notice) {
+      return res.status(404).json({ success: false, message: 'Exam notice not found.' });
+    }
+    examNotices = examNotices.filter(item => item.id !== notice.id);
+    return res.json({ success: true, message: 'Exam notice removed.' });
+  });
+
+  // 15. User accounts and role assignment
+  app.get('/api/v1/users', (req: Request, res: Response) => {
+    const { role, status, search } = req.query;
+    let list = [...users];
+    if (role && role !== 'ALL') list = list.filter(user => user.role === role);
+    if (status && status !== 'ALL') list = list.filter(user => user.status === status);
+    if (search) {
+      const q = String(search).toLowerCase();
+      list = list.filter(
+        user =>
+          user.name.toLowerCase().includes(q) ||
+          user.email.toLowerCase().includes(q) ||
+          (user.studentId || '').toLowerCase().includes(q) ||
+          (user.facultyId || '').toLowerCase().includes(q)
+      );
+    }
+    return res.json({ success: true, count: list.length, data: list });
+  });
+
+  app.put('/api/v1/users/:id/role', (req: Request, res: Response) => {
+    const index = users.findIndex(user => user.id === req.params.id || user.studentId === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    const { role, performedBy } = req.body;
+    if (!['STUDENT', 'FACULTY', 'ADMIN'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Role must be STUDENT, FACULTY or ADMIN.' });
+    }
+    const previousRole = users[index].role;
+    if (previousRole === 'ADMIN' && role !== 'ADMIN') {
+      const adminCount = users.filter(user => user.role === 'ADMIN').length;
+      if (adminCount <= 1) {
+        return res.status(409).json({
+          success: false,
+          message: 'Cannot remove the last administrator account. Promote another administrator first.',
+        });
+      }
+    }
+    users[index] = { ...users[index], role };
+    adminActionLogs.unshift({
+      id: nextId('act'),
+      studentId: users[index].studentId || users[index].id,
+      studentName: users[index].name,
+      studentEmail: users[index].email,
+      action: 'APPROVE',
+      reason: `Role changed from ${previousRole} to ${role}.`,
+      performedBy: performedBy || 'BMCE Academic Administrator',
+      performedAt: nowIso(),
+    });
+    return res.json({ success: true, data: users[index], message: `Role updated to ${role}.` });
   });
 
   // ----------------------------------------------------

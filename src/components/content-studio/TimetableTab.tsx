@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { SemesterScope, TimetableSlot } from '../../types';
 import { contentService } from '../../services/contentService';
+import { useTimetableSlots } from './useContentData';
 
 interface TimetableTabProps {
   semester: SemesterScope;
@@ -45,20 +46,12 @@ const emptyForm = () => ({
 });
 
 export const TimetableTab: React.FC<TimetableTabProps> = ({ semester, onCountChange }) => {
-  const [slots, setSlots] = useState<TimetableSlot[]>([]);
+  const slots = useTimetableSlots(semester);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [form, setForm] = useState(emptyForm());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    const unsubscribe = contentService.listenTimetable(
-      { semester, deptCode: 'ALL', batch: 'ALL' },
-      setSlots
-    );
-    return () => unsubscribe();
-  }, [semester]);
 
   useEffect(() => {
     onCountChange?.(slots.length);

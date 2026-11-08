@@ -34,7 +34,11 @@ export interface User {
   role: Role;
   status: StudentStatus;
   department: string;
+  deptCode?: string;
   semester?: number;
+  batch?: 'ALPHA' | 'BETA' | 'ALL';
+  section?: string;
+  academicYear?: string;
   rollNo?: number;
   phone?: string;
   address?: string;
@@ -98,6 +102,7 @@ export interface ProfileEditRequest {
 
 export interface TimetableSlot {
   id: string;
+  timetableId?: string;
   day: 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI';
   time: string; // e.g. "9:10 - 9:50"
   subjectCode: string;
@@ -109,6 +114,7 @@ export interface TimetableSlot {
   deptCode?: DeptCode;
   batch?: BatchScope;
   section?: string;
+  academicYear?: string;
   startTime?: string;
   endTime?: string;
   isLab?: boolean;
@@ -233,6 +239,7 @@ export interface ExamNoticeRecord {
   series: string;
   semester: SemesterScope;
   deptCode: DeptCode;
+  academicYear?: string;
   startDate: string;
   endDate: string;
   schedule: ExamScheduleEntry[];
@@ -312,4 +319,58 @@ export interface AuditLogEntry {
   source: 'client' | 'server';
   ip?: string;
   userAgent?: string;
+}
+
+// ---------------------------------------------------------------------------
+// College-wide administration model
+// ---------------------------------------------------------------------------
+
+export type DepartmentStatus = 'ACTIVE' | 'INACTIVE';
+
+export interface Department {
+  code: string;
+  name: string;
+  shortName: string;
+  hod: string;
+  established: number;
+  status: DepartmentStatus;
+}
+
+export type CourseType = 'THEORY' | 'LAB' | 'ELECTIVE' | 'PROJECT';
+
+export interface Course {
+  id: string;
+  code: string;
+  name: string;
+  deptCode: string;
+  semester: number;
+  credits: number;
+  type: CourseType;
+  academicYear: string;
+  facultyName?: string;
+  status: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface AcademicYear {
+  id: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+  status: 'ACTIVE' | 'ARCHIVED';
+}
+
+export type TimetableStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+
+export interface TimetableDefinition {
+  id: string;
+  name: string;
+  deptCode: string;
+  semester: number;
+  batch: BatchScope;
+  section: string;
+  academicYear: string;
+  status: TimetableStatus;
+  createdAt: string;
+  updatedAt: string;
+  slotCount?: number;
 }

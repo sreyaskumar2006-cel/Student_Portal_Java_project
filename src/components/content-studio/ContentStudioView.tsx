@@ -3,6 +3,8 @@ import type { Announcement, SemesterScope, StudyMaterial, User } from '../../typ
 import { contentService } from '../../services/contentService';
 import { AnnouncementsTab } from './AnnouncementsTab';
 import { TimetableTab } from './TimetableTab';
+import { MarksTab } from './MarksTab';
+import { AttendanceTab } from './AttendanceTab';
 
 type StudioTab = 'materials' | 'announcements' | 'timetable' | 'marks' | 'audit';
 
@@ -49,6 +51,8 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
   const [tab, setTab] = useState<StudioTab>('materials');
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [timetableCount, setTimetableCount] = useState(0);
+  const [marksCount, setMarksCount] = useState(0);
+  const [attendanceCount, setAttendanceCount] = useState(0);
 
   useEffect(() => {
     const unsubscribe = contentService.listenAnnouncements(
@@ -78,8 +82,8 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
     materials: scopedMaterials.length,
     announcements: announcements.length,
     timetable: timetableCount,
-    marks: 0,
-    audit: 0,
+    marks: marksCount,
+    audit: attendanceCount,
   };
 
   const exportSnapshot = () => {
@@ -345,18 +349,20 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
         )}
 
         {tab === 'marks' && (
-          <EmptyPane
-            icon="assignment_turned_in"
-            title="No marks committed"
-            detail="Internal series marks and assignment scores will be entered against the semester roster here."
+          <MarksTab
+            semester={semester}
+            students={students}
+            materials={scopedMaterials}
+            onCountChange={setMarksCount}
           />
         )}
 
         {tab === 'audit' && (
-          <EmptyPane
-            icon="verified_user"
-            title="No attendance or audit records"
-            detail="Attendance registers, compliance flags and administrator audit entries will be listed here."
+          <AttendanceTab
+            semester={semester}
+            students={students}
+            materials={scopedMaterials}
+            onCountChange={setAttendanceCount}
           />
         )}
       </div>
