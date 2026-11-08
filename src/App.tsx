@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { User, AcademicRecord, TimetableSlot, StudyMaterial, Classmate, ProfileEditRequest, AcademicRecommendation, ExamNotice } from './types';
+import { User, AcademicRecord, TimetableSlot, StudyMaterial, Classmate, ProfileEditRequest, AcademicRecommendation, ExamNotice, Announcement } from './types';
 import { firestoreService } from './services/firestoreService';
+import { contentService } from './services/contentService';
 import { Header } from './components/Header';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { DashboardView } from './components/DashboardView';
@@ -117,6 +118,27 @@ function MainApp() {
 
     return () => unsub();
   }, [isAdmin, firebaseUser, userProfile]);
+
+  // Live published announcements for the student cockpit (semester-scoped)
+  const [studentAnnouncements, setStudentAnnouncements] = useState<Announcement[]>([]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      setStudentAnnouncements([]);
+      return;
+    }
+    const semester = liveUserProfile?.semester ?? userProfile?.semester ?? 5;
+    const unsubscribe = contentService.listenAnnouncements({ semester }, list => {
+      const now = Date.now();
+      setStudentAnnouncements(
+        list.filter(item => {
+          const when = Date.parse(item.publishAt);
+          return Number.isNaN(when) || when <= now;
+        })
+      );
+    });
+    return () => unsubscribe();
+  }, [isAdmin, liveUserProfile?.semester, userProfile?.semester]);
 
   // Loading state
   if (authLoading) {
@@ -324,6 +346,7 @@ function MainApp() {
                       onNavigate={setCurrentTab}
                       pendingRequestCount={requests.filter(r => r.status === 'PENDING').length}
                       timetable={timetable}
+                      announcements={studentAnnouncements}
                     />
                   )}
 

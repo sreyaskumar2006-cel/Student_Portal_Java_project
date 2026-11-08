@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import type { SemesterScope, StudyMaterial, User } from '../../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { Announcement, SemesterScope, StudyMaterial, User } from '../../types';
+import { contentService } from '../../services/contentService';
+import { AnnouncementsTab } from './AnnouncementsTab';
 
 type StudioTab = 'materials' | 'announcements' | 'timetable' | 'marks' | 'audit';
 
@@ -44,6 +46,15 @@ const EmptyPane: React.FC<{ icon: string; title: string; detail: string }> = ({
 export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, materials }) => {
   const [semester, setSemester] = useState<SemesterScope>('ALL');
   const [tab, setTab] = useState<StudioTab>('materials');
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+
+  useEffect(() => {
+    const unsubscribe = contentService.listenAnnouncements(
+      { semester, includeDrafts: true },
+      setAnnouncements
+    );
+    return () => unsubscribe();
+  }, [semester]);
 
   const scopedMaterials = useMemo(
     () => materials.filter(material => inScope(material.semester, semester)),
@@ -63,7 +74,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
 
   const tabCounts: Record<StudioTab, number> = {
     materials: scopedMaterials.length,
-    announcements: 0,
+    announcements: announcements.length,
     timetable: 0,
     marks: 0,
     audit: 0,
@@ -324,11 +335,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
         )}
 
         {tab === 'announcements' && (
-          <EmptyPane
-            icon="campaign"
-            title="No announcements published for this scope"
-            detail="Exam directives, fee notices and general broadcasts published from the studio composer will appear here and on student dashboards."
-          />
+          <AnnouncementsTab semester={semester} announcements={announcements} />
         )}
 
         {tab === 'timetable' && (

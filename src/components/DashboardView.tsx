@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, AcademicRecord, ExamNotice, TimetableSlot } from '../types';
+import { User, AcademicRecord, ExamNotice, TimetableSlot, Announcement } from '../types';
 import { NavTab } from './Sidebar';
 
 interface DashboardViewProps {
@@ -9,6 +9,7 @@ interface DashboardViewProps {
   onNavigate: (tab: NavTab) => void;
   pendingRequestCount: number;
   timetable?: TimetableSlot[];
+  announcements?: Announcement[];
 }
 
 const DAY_KEYS: Array<TimetableSlot['day']> = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
@@ -34,6 +35,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
   pendingRequestCount,
   timetable = [],
+  announcements = [],
 }) => {
   const firstName = user.name.split(' ')[0];
   const greeting = greetingForHour(new Date().getHours());
@@ -61,7 +63,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     ? null
     : Math.max(0, Math.ceil((examTimestamp - Date.now()) / 86_400_000));
 
-  const announcements = [
+  const liveAnnouncements = announcements.map(item => {
+    const config =
+      item.type === 'EXAM_DIRECTIVE'
+        ? { tag: 'EXAM', tone: 'primary', icon: 'event' }
+        : item.type === 'FEE_NOTICE'
+        ? { tag: 'FEE', tone: 'warning', icon: 'payments' }
+        : item.type === 'PLACEMENT'
+        ? { tag: 'PLACEMENT', tone: 'secondary', icon: 'work' }
+        : item.type === 'HOLIDAY'
+        ? { tag: 'HOLIDAY', tone: 'tertiary', icon: 'celebration' }
+        : { tag: 'NOTICE', tone: 'neutral', icon: 'campaign' };
+    return {
+      ...config,
+      title: item.title,
+      body: item.body,
+    };
+  });
+
+  const derivedAnnouncements = [
     {
       tag: 'EXAM',
       tone: 'primary' as const,
@@ -100,16 +120,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
   ].slice(0, 3);
 
+  const feed = [...liveAnnouncements, ...derivedAnnouncements].slice(0, 3);
+
   const toneClasses: Record<string, string> = {
     primary: 'border-primary/25 bg-primary/5',
     warning: 'border-amber-500/25 bg-amber-500/5',
     secondary: 'border-secondary/25 bg-secondary/5',
+    tertiary: 'border-tertiary/25 bg-tertiary/5',
     neutral: 'border-white/[0.07] bg-white/[0.03]',
   };
   const toneText: Record<string, string> = {
     primary: 'text-primary',
     warning: 'text-amber-300',
     secondary: 'text-secondary',
+    tertiary: 'text-tertiary',
     neutral: 'text-on-surface-variant',
   };
 
@@ -513,9 +537,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </span>
             </div>
             <div className="space-y-2.5">
-              {announcements.map(item => (
+              {feed.map((item, index) => (
                 <div
-                  key={item.tag + item.title}
+                  key={`${item.tag}-${item.title}-${index}`}
                   className={`rounded-lg border p-3 ${toneClasses[item.tone]}`}
                 >
                   <div className="flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-wider">
