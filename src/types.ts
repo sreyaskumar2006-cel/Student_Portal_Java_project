@@ -105,6 +105,13 @@ export interface TimetableSlot {
   room: string;
   facultyName: string;
   periodIndex: number;
+  semester?: SemesterScope;
+  deptCode?: DeptCode;
+  batch?: BatchScope;
+  section?: string;
+  startTime?: string;
+  endTime?: string;
+  isLab?: boolean;
 }
 
 export interface StudyMaterial {
@@ -112,8 +119,10 @@ export interface StudyMaterial {
   title: string;
   subjectCode: string;
   subjectName: string;
-  category: 'Notes' | 'Lecture Slides' | 'KTU Question Bank' | 'Lab Manual' | 'Syllabus';
-  semester: number;
+  category: 'Notes' | 'Lecture Slides' | 'KTU Question Bank' | 'Lab Manual' | 'Syllabus'
+    | 'Lecture Notes' | 'Question Papers' | 'Lab Manuals' | 'Internal Series Marksheet'
+    | 'Attendance Registry Log';
+  semester: SemesterScope;
   uploadedBy: string;
   uploadedRole: string;
   uploadDate: string;
@@ -121,8 +130,18 @@ export interface StudyMaterial {
   fileType: 'pdf' | 'docx' | 'pptx';
   downloadUrl: string;
   fileUrl?: string;
+  fileUrlExpiresAt?: string;
   description: string;
   downloadCount: number;
+  courseName?: string;
+  deptCode?: DeptCode;
+  batch?: BatchScope;
+  fileName?: string;
+  fileSizeBytes?: number;
+  mimeType?: string;
+  storagePath?: string;
+  sha256?: string;
+  uploadedByName?: string;
 }
 
 export interface Classmate {
@@ -158,4 +177,139 @@ export interface ExamNotice {
   time: string;
   hall: string;
   syllabusCovered: string;
+}
+
+// ---------------------------------------------------------------------------
+// Phase D content model: semester-scoped academic content
+// ---------------------------------------------------------------------------
+
+export type SemesterScope = number | 'ALL';
+export type DeptCode = 'CSE' | 'AIDS' | 'ECE' | 'EEE' | 'ME' | 'CE' | 'ALL';
+export type BatchScope = 'ALPHA' | 'BETA' | 'ALL';
+
+export interface ContentScope {
+  semester: SemesterScope;
+  deptCode: DeptCode;
+  batch: BatchScope;
+}
+
+export type AnnouncementType =
+  | 'EXAM_DIRECTIVE'
+  | 'FEE_NOTICE'
+  | 'GENERAL'
+  | 'HOLIDAY'
+  | 'PLACEMENT';
+
+export type AnnouncementStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED';
+
+export interface Announcement extends ContentScope {
+  id: string;
+  title: string;
+  body: string;
+  type: AnnouncementType;
+  priority: 'HIGH' | 'NORMAL';
+  pinned: boolean;
+  status: AnnouncementStatus;
+  publishAt: string;
+  expiresAt?: string;
+  authorUid: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExamScheduleEntry {
+  date: string;
+  startTime: string;
+  endTime: string;
+  subjectCode: string;
+  subjectName: string;
+  venue: string;
+}
+
+export interface ExamNoticeRecord {
+  id: string;
+  title: string;
+  series: string;
+  semester: SemesterScope;
+  deptCode: DeptCode;
+  startDate: string;
+  endDate: string;
+  schedule: ExamScheduleEntry[];
+  hallTicketUrl?: string;
+  published: boolean;
+  authorUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SeriesCode = 'S1' | 'S2' | 'ASSIGNMENT';
+
+export interface MarksRecord extends ContentScope {
+  id: string;
+  studentUid: string;
+  studentId: string;
+  studentName: string;
+  rollNo?: number;
+  courseCode: string;
+  courseName: string;
+  series: SeriesCode;
+  marks: number;
+  maxMarks: number;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface AttendanceRecord extends ContentScope {
+  id: string;
+  studentUid: string;
+  studentId: string;
+  studentName: string;
+  courseCode: string;
+  courseName: string;
+  held: number;
+  attended: number;
+  percentage: number;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export type FeeStatus = 'PAID' | 'PARTIAL' | 'PENDING';
+
+export interface FeeTransaction {
+  txnId: string;
+  amount: number;
+  paidAt: string;
+  mode: string;
+}
+
+export interface FeeRecord {
+  id: string;
+  studentUid: string;
+  studentId: string;
+  studentName: string;
+  semester: SemesterScope;
+  total: number;
+  paid: number;
+  dueDate: string;
+  status: FeeStatus;
+  transactions: FeeTransaction[];
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'PUBLISH' | 'UPLOAD';
+
+export interface AuditLogEntry {
+  id: string;
+  actorUid: string;
+  actorName: string;
+  action: AuditAction;
+  targetCollection: string;
+  targetId: string;
+  summary: string;
+  createdAt: string;
+  source: 'client' | 'server';
+  ip?: string;
+  userAgent?: string;
 }

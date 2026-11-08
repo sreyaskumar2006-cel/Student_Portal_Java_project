@@ -30,9 +30,12 @@ import {
   Lock,
 } from 'lucide-react';
 
+export type AdminPortalTab = 'APPROVALS' | 'STUDENTS' | 'REQUESTS' | 'EMAIL_LOGS' | 'AUDIT_LOGS';
+
 interface AdminPortalViewProps {
   students: User[];
   requests: ProfileEditRequest[];
+  initialTab?: AdminPortalTab;
   onRefreshAll?: () => void;
   onLogout?: () => void;
 }
@@ -40,9 +43,10 @@ interface AdminPortalViewProps {
 export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   students: propStudents,
   requests,
+  initialTab = 'APPROVALS',
   onLogout,
 }) => {
-  const [activeTab, setActiveTab] = useState<'APPROVALS' | 'STUDENTS' | 'REQUESTS' | 'EMAIL_LOGS' | 'AUDIT_LOGS'>('APPROVALS');
+  const [activeTab, setActiveTab] = useState<AdminPortalTab>(initialTab);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
   // Local synced students list for instant UI updates
@@ -128,6 +132,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     fetchEmailLogs();
     fetchActionLogs();
   }, []);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+    if (initialTab === 'EMAIL_LOGS') fetchEmailLogs();
+    if (initialTab === 'AUDIT_LOGS') fetchActionLogs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTab]);
 
   const pendingStudents = students.filter(s => s.role === 'STUDENT' && s.status === 'PENDING');
   const activeStudents = students.filter(s => s.role === 'STUDENT' && s.status === 'ACTIVE');

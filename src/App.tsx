@@ -9,12 +9,21 @@ import { ProfileView } from './components/ProfileView';
 import { TimetableView } from './components/TimetableView';
 import { ClassmatesView } from './components/ClassmatesView';
 import { StudyResourcesView } from './components/StudyResourcesView';
-import { AdminPortalView } from './components/AdminPortalView';
+import { AdminPortalView, AdminPortalTab } from './components/AdminPortalView';
+import { ContentStudioView } from './components/content-studio/ContentStudioView';
 import { SelfImprovementView } from './components/SelfImprovementView';
 import { ArchitectureGuideView } from './components/ArchitectureGuideView';
 import { LoginPage } from './components/LoginPage';
 import { initialAcademicRecord, initialExamNotice, initialClassmates, initialRecommendations } from '../server/initialData';
 import { ShieldAlert } from 'lucide-react';
+
+const ADMIN_TAB_BY_NAV: Partial<Record<NavTab, AdminPortalTab>> = {
+  'admin-portal': 'APPROVALS',
+  'admin-approvals': 'APPROVALS',
+  'admin-students': 'STUDENTS',
+  'admin-audit': 'AUDIT_LOGS',
+  'admin-email': 'EMAIL_LOGS',
+};
 
 function MainApp() {
   const { userProfile, firebaseUser, isAdmin, logout, isLoading: authLoading } = useAuth();
@@ -258,10 +267,13 @@ function MainApp() {
           {/* ADMIN PAGE (Only for verified Administrator) */}
           {isAdmin && (
             <>
-              {currentTab === 'admin-portal' ? (
+              {currentTab === 'content-studio' ? (
+                <ContentStudioView students={students} materials={materials} />
+              ) : ADMIN_TAB_BY_NAV[currentTab] ? (
                 <AdminPortalView
                   students={students}
                   requests={requests}
+                  initialTab={ADMIN_TAB_BY_NAV[currentTab]}
                   onLogout={logout}
                 />
               ) : currentTab === 'resources' ? (
@@ -288,7 +300,7 @@ function MainApp() {
           {/* STUDENT PAGE (Only for enrolled students) */}
           {!isAdmin && (
             <>
-              {currentTab === 'admin-portal' ? (
+              {currentTab.startsWith('admin-') || currentTab === 'content-studio' ? (
                 <div className="glass-card mx-auto my-12 max-w-lg space-y-4 rounded-2xl border-error/30 p-8 text-center">
                   <ShieldAlert className="mx-auto h-12 w-12 text-error" />
                   <h2 className="text-xl font-bold text-on-surface">403 Forbidden: Administrator Access Only</h2>

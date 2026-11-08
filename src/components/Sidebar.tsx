@@ -8,6 +8,11 @@ export type NavTab =
   | 'resources'
   | 'self-improvement'
   | 'admin-portal'
+  | 'admin-approvals'
+  | 'admin-students'
+  | 'admin-audit'
+  | 'admin-email'
+  | 'content-studio'
   | 'architecture-guide';
 
 interface NavItem {
@@ -39,6 +44,11 @@ const STUDENT_NAV: NavItem[] = [
 
 const CONTROL_NAV: NavItem[] = [
   { id: 'admin-portal', label: 'Admin Overview', icon: 'admin_panel_settings' },
+  { id: 'admin-approvals', label: 'Approvals Queue', icon: 'verified_user' },
+  { id: 'admin-students', label: 'Students Directory', icon: 'group' },
+  { id: 'content-studio', label: 'Content Studio', icon: 'folder_special', badge: 'NEW' },
+  { id: 'admin-audit', label: 'Audit Logs', icon: 'receipt_long' },
+  { id: 'admin-email', label: 'Email Logs', icon: 'mail' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -59,8 +69,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const renderItem = (item: NavItem) => {
     const isActive = currentTab === item.id;
-    const badge =
-      item.id === 'admin-portal' && totalPending > 0 ? String(totalPending) : item.badge;
+    const hasPendingBadge = item.id === 'admin-approvals' && totalPending > 0;
+    const badge = hasPendingBadge ? String(totalPending) : item.badge;
 
     return (
       <button
@@ -85,7 +95,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {badge && (
           <span
             className={`shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold border ${
-              item.id === 'admin-portal' && totalPending > 0
+              hasPendingBadge
                 ? 'bg-error/15 text-error border-error/30'
                 : 'bg-primary/10 text-primary border-primary/25'
             }`}
