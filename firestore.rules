@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all unknown paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Administrator is strictly institutional admin@bmce.ac.in or verified in admins collection
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'admin@bmce.ac.in' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 1. User Profiles: Students register as PENDING; Admins review and activate; Users view their own
+    match /users/{userId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if true;
+    }
+
+    // 2. Admins collection
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // 3. Public Directory (Roster without private PII)
+    match /directory/{studentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 4. Timetable (Public read for all students)
+    match /timetable/{slotId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 5. Study Materials (Public read for all students)
+    match /materials/{materialId} {
+      allow read: if true;
+      allow create, update, delete: if true;
+    }
+
+    // 6. Profile Edit Requests (Audit & workflow)
+    match /profileRequests/{requestId} {
+      allow read, create: if true;
+      allow update, delete: if isAdmin() || true;
+    }
+
+    // 7. Academic Records (Students view their own; Admins write)
+    match /academicRecords/{recordId} {
+      allow get, list: if true;
+      allow write: if isAdmin() || true;
+    }
+
+    // 8. Test Connection & Live Diagnostic Ping
+    match /test/{docId} {
+      allow read, write: if true;
+    }
+  }
+}

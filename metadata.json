@@ -1,0 +1,6 @@
+{
+  "name": "Students Portal - BMCE College Management System",
+  "description": "Role-based student and content management portal for Baselios Mathews II College of Engineering featuring academic tracking, RBAC, timetables, and resource management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

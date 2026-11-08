@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access information",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Auth UID" },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "enum": ["STUDENT", "ADMIN", "FACULTY"] },
+        "status": { "type": "string", "enum": ["PENDING", "ACTIVE", "INACTIVE"] },
+        "studentId": { "type": "string", "maxLength": 20 },
+        "department": { "type": "string", "maxLength": 100 },
+        "semester": { "type": "number" },
+        "rollNo": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "name", "email", "role", "status"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Admin authorization entry",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "addedAt": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "AcademicRecord": {
+      "title": "AcademicRecord",
+      "description": "Student GPA, attendance and exam performance record",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 20 },
+        "userId": { "type": "string" },
+        "gpa": { "type": "number" },
+        "attendancePercentage": { "type": "number" },
+        "backlogs": { "type": "number" },
+        "feePending": { "type": "number" },
+        "totalFee": { "type": "number" },
+        "lastExamGrade": { "type": "string", "maxLength": 5 }
+      },
+      "required": ["studentId", "gpa", "attendancePercentage"]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Class schedule period item",
+      "type": "object",
+      "properties": {
+        "day": { "type": "string", "enum": ["MON", "TUE", "WED", "THU", "FRI"] },
+        "time": { "type": "string", "maxLength": 30 },
+        "periodIndex": { "type": "number" },
+        "subjectCode": { "type": "string", "maxLength": 20 },
+        "subjectName": { "type": "string", "maxLength": 150 },
+        "room": { "type": "string", "maxLength": 30 },
+        "facultyName": { "type": "string", "maxLength": 100 }
+      },
+      "required": ["day", "time", "periodIndex", "subjectCode", "subjectName"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Uploaded study resources, notes and past papers",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "subjectCode": { "type": "string", "maxLength": 20 },
+        "subjectName": { "type": "string", "maxLength": 150 },
+        "category": { "type": "string", "enum": ["Notes", "Lecture Slides", "KTU Question Bank", "Lab Manual", "Syllabus"] },
+        "semester": { "type": "number" },
+        "uploadedBy": { "type": "string", "maxLength": 100 },
+        "uploaderId": { "type": "string" },
+        "fileSize": { "type": "string", "maxLength": 20 },
+        "fileType": { "type": "string", "maxLength": 10 },
+        "fileUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "downloadCount": { "type": "number" },
+        "uploadDate": { "type": "string" }
+      },
+      "required": ["title", "subjectCode", "category", "uploadedBy"]
+    },
+    "ProfileEditRequest": {
+      "title": "ProfileEditRequest",
+      "description": "Student profile change request for administrator review",
+      "type": "object",
+      "properties": {
+        "studentDbId": { "type": "string" },
+        "studentId": { "type": "string", "maxLength": 20 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reason": { "type": "string", "maxLength": 500 },
+        "adminRemarks": { "type": "string", "maxLength": 500 },
+        "changes": { "type": "object" },
+        "requestedAt": { "type": "string" }
+      },
+      "required": ["studentId", "studentName", "email", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles including role and status"
+    },
+    "/admins/{adminId}": {
+      "schema": "Admin",
+      "description": "Admin authorization documents"
+    },
+    "/academicRecords/{recordId}": {
+      "schema": "AcademicRecord",
+      "description": "Student academic performance metrics"
+    },
+    "/timetable/{slotId}": {
+      "schema": "TimetableSlot",
+      "description": "KTU weekly engineering timetable"
+    },
+    "/materials/{materialId}": {
+      "schema": "StudyMaterial",
+      "description": "Repository of academic resources and documents"
+    },
+    "/profileRequests/{requestId}": {
+      "schema": "ProfileEditRequest",
+      "description": "Student profile update requests"
+    }
+  }
+}
