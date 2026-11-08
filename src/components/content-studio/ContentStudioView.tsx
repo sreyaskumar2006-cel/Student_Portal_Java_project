@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { Announcement, SemesterScope, StudyMaterial, User } from '../../types';
 import { contentService } from '../../services/contentService';
 import { AnnouncementsTab } from './AnnouncementsTab';
+import { TimetableTab } from './TimetableTab';
 
 type StudioTab = 'materials' | 'announcements' | 'timetable' | 'marks' | 'audit';
 
@@ -47,6 +48,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
   const [semester, setSemester] = useState<SemesterScope>('ALL');
   const [tab, setTab] = useState<StudioTab>('materials');
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [timetableCount, setTimetableCount] = useState(0);
 
   useEffect(() => {
     const unsubscribe = contentService.listenAnnouncements(
@@ -75,7 +77,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
   const tabCounts: Record<StudioTab, number> = {
     materials: scopedMaterials.length,
     announcements: announcements.length,
-    timetable: 0,
+    timetable: timetableCount,
     marks: 0,
     audit: 0,
   };
@@ -339,11 +341,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({ students, 
         )}
 
         {tab === 'timetable' && (
-          <EmptyPane
-            icon="calendar_view_week"
-            title="No timetable slots configured"
-            detail="The weekly period grid for this semester will be managed here once slot orchestration is enabled."
-          />
+          <TimetableTab semester={semester} onCountChange={setTimetableCount} />
         )}
 
         {tab === 'marks' && (
