@@ -10,6 +10,8 @@ interface HeaderProps {
   pendingProfileRequestsCount: number;
   mobileMenuOpen: boolean;
   onToggleMobileMenu: () => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -19,6 +21,8 @@ export const Header: React.FC<HeaderProps> = ({
   pendingProfileRequestsCount,
   mobileMenuOpen,
   onToggleMobileMenu,
+  theme,
+  onToggleTheme,
 }) => {
   const { firebaseUser, isAdmin } = useAuth();
 
@@ -36,6 +40,10 @@ export const Header: React.FC<HeaderProps> = ({
   const regChip = isAdmin
     ? 'ADM-REG-2024'
     : currentUser?.studentId || firebaseUser?.uid?.slice(0, 8).toUpperCase() || 'KTU-NODE';
+
+  const getThemeIcon = () => {
+    return theme === 'dark' ? 'dark_mode' : 'light_mode';
+  };
 
   return (
     <header className="sticky top-0 z-40 h-16 w-full border-b border-white/[0.07] bg-surface/90 backdrop-blur-xl">
