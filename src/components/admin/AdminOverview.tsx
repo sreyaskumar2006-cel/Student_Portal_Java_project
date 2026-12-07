@@ -1,7 +1,6 @@
 "use client";
 
 import React from 'react';
-import { StatCard, Badge } from './adminUi';
 import { Group, UserCheck, Users, Archive, TrendingUp, Calendar, FileText, CreditCard, AlertCircle } from 'lucide-react';
 
 export const AdminOverview: React.FC = () => {
@@ -95,7 +94,31 @@ export const AdminOverview: React.FC = () => {
       {/* KPI Grid */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat, index) => (
-          <StatCard key={index} {...stat} />
+          <div
+            key={index}
+            className="rounded-xl border border-white/[0.07] bg-surface-dim/60 p-5 transition hover:bg-surface-dim/70"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0 h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                {stat.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-on-surface/60">
+                  {stat.label}
+                </p>
+                <p className="text-headline-sm font-bold text-on-surface mt-1">
+                  {typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value}
+                </p>
+              </div>
+            </div>
+            {stat.trend && (
+              <div className="mt-3 flex items-center gap-2 text-[10px]">
+                <span className={stat.trend.isPositive ? 'text-primary' : 'text-error'}>
+                  , {stat.trend.value} {stat.trend.label}
+                </span>
+              </div>
+            )}
+          </div>
         ))}
       </section>
 
@@ -108,9 +131,9 @@ export const AdminOverview: React.FC = () => {
               Student enrollment by department
             </p>
           </div>
-          <Badge variant="primary" size="md">
-            Total: 245 Students
-          </Badge>
+<span className="inline-flex px-3 py-2 rounded-full text-[11px] font-medium text-primary">
+              Total: 245 Students
+            </span>
         </div>
         <div className="space-y-4">
           {[
